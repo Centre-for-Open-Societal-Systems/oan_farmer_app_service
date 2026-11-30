@@ -20,6 +20,10 @@ _BODY_METHODS = {"POST", "PUT", "PATCH"}
 _VERSION = re.compile(r"v[1-9][0-9]{0,2}")
 
 
+def valid_version(version: object) -> bool:
+	return bool(_VERSION.fullmatch(str(version or "")))
+
+
 class UnsupportedMediaType(frappe.ValidationError):
 	http_status_code = 415
 
@@ -56,7 +60,7 @@ def _declare_route(upstream_name: str, item: Route) -> None:
 	# Takes **kwargs because the router passes the form dict with the path
 	# arguments on top. Only the params the target names are read from it.
 	def handler(**kwargs):
-		if not _VERSION.fullmatch(str(kwargs.get("version", ""))):
+		if not valid_version(kwargs.get("version")):
 			raise frappe.DoesNotExistError(_("Resource not found"))
 		return forward(
 			upstream_name,

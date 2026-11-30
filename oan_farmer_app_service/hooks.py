@@ -11,3 +11,12 @@ after_install = "oan_farmer_app_service.setup.install.after_install"
 after_migrate = "oan_farmer_app_service.setup.install.after_migrate"
 
 before_request = ["oan_farmer_app_service.api.router.ensure_routes_registered"]
+
+scheduler_events = {
+	# Runs the market price sync once its interval (OAN Farmer App Settings) has passed.
+	"cron": {
+		"*/5 * * * *": [
+			"oan_farmer_app_service.market_sync.run_if_due",
+		],
+	},
+}

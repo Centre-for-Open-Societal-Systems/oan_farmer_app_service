@@ -97,7 +97,12 @@ def call(
 	headers = {"Accept": "application/json"}
 	if ip := getattr(frappe.local, "request_ip", None):
 		headers["X-Forwarded-For"] = ip
-	for header in ("X-Request-Id", "Accept-Language", "Idempotency-Key"):
+	# A background job (the market price sync) calls with no request to copy from.
+	for header in (
+		("X-Request-Id", "Accept-Language", "Idempotency-Key")
+		if getattr(frappe.local, "request", None)
+		else ()
+	):
 		# The backend dedupes on `Idempotency-Key` (oan_auth_service's `@idempotent`).
 		if value := frappe.get_request_header(header):
 			headers[header] = value
