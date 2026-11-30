@@ -84,9 +84,15 @@ def run_if_due():
 	enqueue()
 
 
-def enqueue():
+def enqueue(enqueue_after_commit: bool = False):
 	# One run at a time: two would spend the budget twice on the same pairs.
-	frappe.enqueue(f"{__name__}.sync", queue="long", job_id=JOB_ID, deduplicate=True)
+	frappe.enqueue(
+		f"{__name__}.sync",
+		queue="long",
+		job_id=JOB_ID,
+		deduplicate=True,
+		enqueue_after_commit=enqueue_after_commit,
+	)
 
 
 def sync():
@@ -96,7 +102,8 @@ def sync():
 	frappe.db.set_single_value(
 		SETTINGS_DOCTYPE, "market_sync_last_run", now_datetime(), update_modified=False
 	)
-	frappe.db.commit()
+	# Committed now so the scheduler sees the run started, even while it is still going.
+	frappe.db.commit()  # nosemgrep
 
 	client = _Client(config.market_sync_calls_per_run, config.market_sync_call_delay)
 	outcome = "complete"
@@ -112,7 +119,8 @@ def sync():
 		f"{outcome}, {client.used} NMIS calls",
 		update_modified=False,
 	)
-	frappe.db.commit()
+	# A background job, so nothing else commits the outcome.
+	frappe.db.commit()  # nosemgrep
 
 
 def _list_all(client: _Client, path: str) -> list[dict]:
@@ -179,7 +187,8 @@ def _sync_catalog(client: _Client):
 				frappe.get_doc(
 					{"doctype": SERIES, "commodity": commodity, "marketplace": marketplace}
 				).insert(ignore_permissions=True)
-	frappe.db.commit()
+	# The run may stop at any later call; the catalog it refreshed is kept.
+	frappe.db.commit()  # nosemgrep
 
 
 def _sync_prices(client: _Client, history_start: date):
@@ -198,7 +207,7 @@ def _sync_prices(client: _Client, history_start: date):
 			_sync_pair(client, pair, history_start)
 		finally:
 			# Whatever was asked before the budget ran out is kept.
-			frappe.db.commit()
+			frappe.db.commit()  # nosemgrep
 
 
 def _sync_pair(client: _Client, pair: frappe._dict, history_start: date):

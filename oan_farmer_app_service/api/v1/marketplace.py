@@ -16,7 +16,7 @@ from oan_farmer_app_service.api.price_summary import TIERS, price_change, with_m
 from oan_farmer_app_service.api.proxy import Route, declare, valid_version
 from oan_farmer_app_service.api.router import mobile_route
 from oan_farmer_app_service.api.upstream import SETTINGS_DOCTYPE
-from oan_farmer_app_service.market_sync import COMMODITY, MARKET
+from oan_farmer_app_service.market_sync import COMMODITY, MARKET, PRICE
 
 declare(
 	"marketplace",
@@ -67,7 +67,14 @@ _MARKET_FIELDS = [
 	"location_level",
 ]
 _COMMODITY_FIELDS = ["name", "commodity_id", "commodity_name", "commodity_type", "subcategory", "unit"]
-_PRICE_COLUMNS = ", ".join(f"p.{tier}_{bound}" for tier in TIERS for bound in ("min", "max"))
+_PRICE_FIELDS = [
+	"commodity",
+	"marketplace",
+	"price_date",
+	"validated_at",
+	"currency",
+	*(f"{tier}_{bound}" for tier in TIERS for bound in ("min", "max")),
+]
 
 
 # -- request arguments --------------------------------------------------------
@@ -171,26 +178,15 @@ def _get(doctype: str, name: str, fields: list[str], label: str) -> frappe._dict
 def _price_series(depth: int, **filters: str) -> dict[tuple[str, str], list[frappe._dict]]:
 	"""The `depth` newest prices of each commodity at each market, newest first, keyed by the pair.
 
-	`filters` are equality conditions on `commodity` or `marketplace`.
+	`filters` narrow to one `commodity`, one `marketplace`, or both. Either way it is a few thousand
+	rows at most (pairs times the collections kept), so the newest are picked here.
 	"""
-	where = " and ".join(f"p.{field} = %({field})s" for field in filters) or "1 = 1"
-	rows = frappe.db.sql(
-		f"""
-		select * from (
-			select p.commodity, p.marketplace, p.price_date, p.validated_at, p.currency, {_PRICE_COLUMNS},
-				row_number() over (partition by p.commodity, p.marketplace order by p.price_date desc) as position
-			from `tabOAN Market Price` p
-			where {where}
-		) ranked
-		where position <= %(depth)s
-		order by price_date desc
-		""",
-		{**filters, "depth": depth},
-		as_dict=True,
-	)
+	rows = frappe.get_all(PRICE, filters=filters, fields=_PRICE_FIELDS, order_by="price_date desc")
 	series: dict[tuple[str, str], list[frappe._dict]] = {}
 	for row in rows:
-		series.setdefault((row.commodity, row.marketplace), []).append(row)
+		pair = series.setdefault((row.commodity, row.marketplace), [])
+		if len(pair) < depth:
+			pair.append(row)
 	return series
 
 

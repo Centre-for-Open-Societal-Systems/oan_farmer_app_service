@@ -74,7 +74,7 @@ class OANFarmerAppSettings(Document):
 		frappe.only_for("System Manager")
 		from oan_farmer_app_service.market_sync import enqueue
 
-		enqueue()
+		enqueue(enqueue_after_commit=True)
 
 	def validate(self):
 		self.validate_market_sync()
