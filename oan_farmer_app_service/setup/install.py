@@ -3,6 +3,9 @@
 import frappe
 
 from oan_farmer_app_service.api.upstream import SETTINGS_DOCTYPE
+from oan_farmer_app_service.farmer_app.doctype.oan_farmer_app_settings.oan_farmer_app_settings import (
+	MARKET_DEFAULTS,
+)
 
 # Given to whoever signs in with a national ID (eSignet): the `beneficiary` `OAN IAM Service`
 # row names it as its default role (helm/oan-farmer-app-service/values.yaml). No Desk.
@@ -30,12 +33,13 @@ def ensure_roles():
 
 
 def ensure_settings():
-	"""Save OAN Farmer App Settings once, so the defaults in its JSON are stored.
+	"""Store the market sync defaults for every field the settings has no value for.
 
-	A Single that was never saved has no stored values, and the scheduler reads its checks as 0: the
-	market price sync stayed off on a new site until someone saved the form. Once saved, the values
-	are the site's own and are left alone.
+	A Single stores nothing until it is saved, and the scheduler reads an unstored check as 0: the market
+	price sync stayed off on a site where nobody had saved the form. A field that has a value, even 0, is
+	left alone.
 	"""
-	if frappe.db.exists("Singles", {"doctype": SETTINGS_DOCTYPE}):
-		return
-	frappe.new_doc(SETTINGS_DOCTYPE).save(ignore_permissions=True)
+	stored = frappe.db.get_singles_dict(SETTINGS_DOCTYPE)
+	for field, default in MARKET_DEFAULTS.items():
+		if field not in stored:
+			frappe.db.set_single_value(SETTINGS_DOCTYPE, field, default)
