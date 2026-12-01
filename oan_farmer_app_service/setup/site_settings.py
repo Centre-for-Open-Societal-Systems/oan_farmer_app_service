@@ -12,9 +12,17 @@ from frappe import _
 
 IAM_SERVICE_DOCTYPE = "OAN IAM Service"
 IAM_SERVICES_ENV = "OAN_IAM_SERVICES"
+SETTINGS_DOCTYPE = "OAN Farmer App Settings"
+UPSTREAMS_ENV = "OAN_UPSTREAMS"
 
 
 def sync():
+	"""Seed DB rows from $OAN_IAM_SERVICES and $OAN_UPSTREAMS."""
+	sync_iam_services()
+	sync_upstreams()
+
+
+def sync_iam_services():
 	"""Create or update the `OAN IAM Service` rows given as a JSON list in $OAN_IAM_SERVICES.
 
 	Each entry is matched by `key` and uses the DocType's field names; the fields it names are set and
@@ -45,3 +53,34 @@ def sync():
 				)
 		doc.save(ignore_permissions=True)
 	print(f"{IAM_SERVICE_DOCTYPE}: {len(entries)} row(s) written")
+
+
+def sync_upstreams():
+	"""Seed missing `OAN Farmer App Settings` backend rows from $OAN_UPSTREAMS.
+
+	Only inserts rows whose `upstream` is not already present so Desk UI edits are preserved.
+	"""
+	entries = json.loads(os.environ.get(UPSTREAMS_ENV) or "[]")
+	if not entries:
+		return
+	doc = frappe.get_single(SETTINGS_DOCTYPE)
+	existing = {row.upstream for row in doc.upstreams}
+	added = 0
+	for entry in entries:
+		upstream = entry.get("upstream")
+		if not upstream:
+			frappe.throw(_("Every entry of {0} needs an `upstream`.").format(UPSTREAMS_ENV))
+		if upstream in existing:
+			continue
+		doc.append(
+			"upstreams",
+			{
+				"upstream": upstream,
+				"base_url": entry.get("base_url") or "",
+			},
+		)
+		existing.add(upstream)
+		added += 1
+	if added:
+		doc.save(ignore_permissions=True)
+	print(f"{SETTINGS_DOCTYPE} upstreams: {added} row(s) added")

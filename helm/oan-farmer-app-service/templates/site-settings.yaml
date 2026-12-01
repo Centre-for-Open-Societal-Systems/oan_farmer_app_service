@@ -1,7 +1,7 @@
-{{- if .Values.iamServices }}
+{{- if or .Values.iamServices .Values.upstreams }}
 {{- /*
-Writes iamServices (`OAN IAM Service` rows) into the DB of the site on every install and upgrade, the
-way the OpenG2P IAM seeds its login_providers table from its values. Nothing goes into site_config.json.
+Writes iamServices (`OAN IAM Service` rows) and missing upstreams (`OAN Farmer App Settings` rows) into
+the DB of the site on install and upgrade. Nothing goes into site_config.json.
 
 The Secret holds the rows after tpl, so hosts follow global.baseDomain. The Job waits until create-site
 has installed oan_farmer_app_service, then runs oan_farmer_app_service.setup.site_settings.sync. The
@@ -24,6 +24,7 @@ metadata:
 type: Opaque
 stringData:
   iam_services.json: {{ tpl (toJson (default list .Values.iamServices)) . | quote }}
+  upstreams.json: {{ tpl (toJson (default list .Values.upstreams)) . | quote }}
 ---
 apiVersion: batch/v1
 kind: Job
@@ -74,6 +75,11 @@ spec:
             secretKeyRef:
               name: {{ $fullname }}-site-settings
               key: iam_services.json
+        - name: OAN_UPSTREAMS
+          valueFrom:
+            secretKeyRef:
+              name: {{ $fullname }}-site-settings
+              key: upstreams.json
         volumeMounts:
         - name: sites-dir
           mountPath: /home/frappe/frappe-bench/sites

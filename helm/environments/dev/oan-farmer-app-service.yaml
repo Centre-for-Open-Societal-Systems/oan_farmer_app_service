@@ -31,20 +31,6 @@ frappe:
   siteConfig:
     values:
       host_name: https://farmer-app-service.development.oanstaging.com
-      # The backends the app forwards to (OAN Farmer App Settings reads `base_url` from here over its
-      # own rows). https only. Inside oan_dev these names resolve to APISIX (oan-helm addons/oan-dev-coredns),
-      # which serves A2C and grievance itself (paths /v1/...) and passes consent-manager to the OpenG2P
-      # istio, where /consent/ is the consent API.
-      oan_farmer_app_service:
-        upstreams:
-          a2c:
-            base_url: https://a2c-service.development.oanstaging.com
-          grievance:
-            base_url: https://grievance-service.development.oanstaging.com
-          consent:
-            base_url: https://consent-manager.development.oanstaging.com
-          marketplace:
-            base_url: https://api.nmis.click/api
 
   jobs:
     configure:
