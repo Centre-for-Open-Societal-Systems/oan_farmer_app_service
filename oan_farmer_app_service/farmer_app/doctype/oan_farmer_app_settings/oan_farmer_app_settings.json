@@ -74,7 +74,7 @@
       "label": "Sync Enabled"
     },
     {
-      "default": "60",
+      "default": "15",
       "fieldname": "market_sync_interval",
       "fieldtype": "Int",
       "label": "Sync Every (minutes)",
@@ -82,14 +82,14 @@
       "non_negative": 1
     },
     {
-      "default": "300",
+      "default": "750",
       "fieldname": "market_sync_calls_per_run",
       "fieldtype": "Int",
       "label": "NMIS Calls per Run",
       "non_negative": 1
     },
     {
-      "default": "0.5",
+      "default": "0.25",
       "fieldname": "market_sync_call_delay",
       "fieldtype": "Float",
       "label": "Pause Between Calls (seconds)",

@@ -11,9 +11,9 @@ CONFIG_KEY = "oan_farmer_app_service"
 # before these fields existed has no stored value for them until an admin saves the form.
 MARKET_DEFAULTS = {
 	"market_sync_enabled": 1,
-	"market_sync_interval": 60,
-	"market_sync_calls_per_run": 300,
-	"market_sync_call_delay": 0.5,
+	"market_sync_interval": 15,
+	"market_sync_calls_per_run": 750,
+	"market_sync_call_delay": 0.25,
 	"market_history_days": 42,
 	"market_retention_days": 365,
 	"market_history_points": 6,
