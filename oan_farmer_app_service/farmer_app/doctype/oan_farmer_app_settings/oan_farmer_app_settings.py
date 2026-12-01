@@ -52,7 +52,7 @@ class OANFarmerAppSettings(Document):
 			entry = {key: value for key, value in entry.items() if value}
 
 		override = ((frappe.conf.get(CONFIG_KEY) or {}).get("upstreams") or {}).get(name) or {}
-		if override.get("base_url"):
+		if not entry.get("base_url") and override.get("base_url"):
 			entry["base_url"] = override["base_url"]
 
 		entry.setdefault("connect_timeout", self.connect_timeout)
