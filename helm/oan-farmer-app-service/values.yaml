@@ -135,6 +135,8 @@ frappe:
         memory: 256Mi
 
   jobs:
+    clearCache:
+      enabled: true
     createSite:
       adminExistingSecret: oan-farmer-app-service-admin
       installApps:
