@@ -9,7 +9,20 @@
     "connect_timeout",
     "read_timeout",
     "upstreams_section",
-    "upstreams"
+    "upstreams",
+    "market_section",
+    "market_sync_enabled",
+    "market_sync_interval",
+    "market_sync_calls_per_run",
+    "market_sync_call_delay",
+    "market_column",
+    "market_history_days",
+    "market_retention_days",
+    "market_history_points",
+    "market_nearby_radius_km",
+    "market_status_section",
+    "market_sync_last_run",
+    "market_sync_status"
   ],
   "fields": [
     {
@@ -47,12 +60,98 @@
       "fieldtype": "Table",
       "label": "Backends",
       "options": "OAN Farmer App Upstream"
+    },
+    {
+      "fieldname": "market_section",
+      "fieldtype": "Section Break",
+      "label": "Market Prices (NMIS sync)",
+      "description": "The market screens read prices copied from NMIS by a scheduled sync. NMIS answers one commodity at one market on one date per call and rate limits bursts, so the sync spends a fixed number of calls per run and resumes on the next."
+    },
+    {
+      "default": "1",
+      "fieldname": "market_sync_enabled",
+      "fieldtype": "Check",
+      "label": "Sync Enabled"
+    },
+    {
+      "default": "15",
+      "fieldname": "market_sync_interval",
+      "fieldtype": "Int",
+      "label": "Sync Every (minutes)",
+      "description": "The scheduler checks every 5 minutes, so this is rounded up to the next 5.",
+      "non_negative": 1
+    },
+    {
+      "default": "750",
+      "fieldname": "market_sync_calls_per_run",
+      "fieldtype": "Int",
+      "label": "NMIS Calls per Run",
+      "non_negative": 1
+    },
+    {
+      "default": "0.25",
+      "fieldname": "market_sync_call_delay",
+      "fieldtype": "Float",
+      "label": "Pause Between Calls (seconds)",
+      "non_negative": 1
+    },
+    {
+      "fieldname": "market_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "default": "42",
+      "fieldname": "market_history_days",
+      "fieldtype": "Int",
+      "label": "History to Backfill (days)",
+      "description": "How far back the sync asks for prices of a pair it has just found. Each day costs one call per pair.",
+      "non_negative": 1
+    },
+    {
+      "default": "365",
+      "fieldname": "market_retention_days",
+      "fieldtype": "Int",
+      "label": "Keep Prices For (days)",
+      "non_negative": 1
+    },
+    {
+      "default": "6",
+      "fieldname": "market_history_points",
+      "fieldtype": "Int",
+      "label": "Points in Price History",
+      "description": "Collection dates the price summary returns for the history chart.",
+      "non_negative": 1
+    },
+    {
+      "default": "100",
+      "fieldname": "market_nearby_radius_km",
+      "fieldtype": "Float",
+      "label": "Default Nearby Radius (km)",
+      "non_negative": 1
+    },
+    {
+      "fieldname": "market_status_section",
+      "fieldtype": "Section Break",
+      "label": "Last Sync",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "market_sync_last_run",
+      "fieldtype": "Datetime",
+      "label": "Started At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "market_sync_status",
+      "fieldtype": "Small Text",
+      "label": "Outcome",
+      "read_only": 1
     }
   ],
   "index_web_pages_for_search": 0,
   "issingle": 1,
   "links": [],
-  "modified": "2026-11-03 18:30:00.000000",
+  "modified": "2026-11-30 10:00:00.000000",
   "modified_by": "Administrator",
   "module": "Farmer App",
   "name": "OAN Farmer App Settings",

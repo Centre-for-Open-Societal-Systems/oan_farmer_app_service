@@ -554,6 +554,262 @@
           }
         },
         {
+          "name": "List markets in a region",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200]\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test(\"has list and pagination\", () => {",
+                  "  pm.expect(b.data).to.be.an(\"array\");",
+                  "  pm.expect(b.pagination).to.have.property(\"hasNext\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/marketplace/{{marketplace_version}}/market-prices/markets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "marketplace",
+                "{{marketplace_version}}",
+                "market-prices",
+                "markets"
+              ],
+              "query": [
+                {
+                  "key": "region",
+                  "value": "Oromia"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Nearby markets by coordinates",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200]\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test(\"has list\", () => pm.expect(b.data).to.be.an(\"array\"));",
+                  "pm.test(\"says when it was synced\", () => pm.expect(b.meta).to.have.property(\"synced_at\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/marketplace/{{marketplace_version}}/market-prices/markets/nearby",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "marketplace",
+                "{{marketplace_version}}",
+                "market-prices",
+                "markets",
+                "nearby"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "9.03"
+                },
+                {
+                  "key": "lon",
+                  "value": "38.74"
+                },
+                {
+                  "key": "radius_km",
+                  "value": "150"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Nearby markets by place",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200]\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test(\"has list\", () => pm.expect(b.data).to.be.an(\"array\"));",
+                  "pm.test(\"says when it was synced\", () => pm.expect(b.meta).to.have.property(\"synced_at\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/marketplace/{{marketplace_version}}/market-prices/markets/nearby",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "marketplace",
+                "{{marketplace_version}}",
+                "market-prices",
+                "markets",
+                "nearby"
+              ],
+              "query": [
+                {
+                  "key": "region",
+                  "value": "Oromia"
+                },
+                {
+                  "key": "zone",
+                  "value": "East Shewa"
+                },
+                {
+                  "key": "woreda",
+                  "value": "Adama"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Search markets",
           "event": [
             {
@@ -787,6 +1043,244 @@
                 {
                   "key": "marketplace_id",
                   "value": "{{marketplace_id}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Price summary with change and history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200]\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  "pm.test(\"has change and history\", () => { const d = pm.response.json().data; pm.expect(d).to.have.property(\"available\"); pm.expect(d).to.have.property(\"change\"); pm.expect(d.history).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/marketplace/{{marketplace_version}}/market-prices/summary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "marketplace",
+                "{{marketplace_version}}",
+                "market-prices",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "commodity_id",
+                  "value": "{{commodity_id}}"
+                },
+                {
+                  "key": "marketplace_id",
+                  "value": "{{marketplace_id}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Price board of a market",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200]\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test(\"has list\", () => pm.expect(b.data).to.be.an(\"array\"));",
+                  "pm.test(\"says when it was synced\", () => pm.expect(b.meta).to.have.property(\"synced_at\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/marketplace/{{marketplace_version}}/market-prices/board",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "marketplace",
+                "{{marketplace_version}}",
+                "market-prices",
+                "board"
+              ],
+              "query": [
+                {
+                  "key": "marketplace_id",
+                  "value": "{{marketplace_id}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Same commodity at other markets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200]\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test(\"has list\", () => pm.expect(b.data).to.be.an(\"array\"));",
+                  "pm.test(\"says when it was synced\", () => pm.expect(b.meta).to.have.property(\"synced_at\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/marketplace/{{marketplace_version}}/market-prices/other-markets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "marketplace",
+                "{{marketplace_version}}",
+                "market-prices",
+                "other-markets"
+              ],
+              "query": [
+                {
+                  "key": "commodity_id",
+                  "value": "{{commodity_id}}"
+                },
+                {
+                  "key": "marketplace_id",
+                  "value": "{{marketplace_id}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
                 }
               ]
             },

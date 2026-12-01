@@ -348,6 +348,14 @@ _NMIS_LIST_TEST = (
 )
 
 
+# The routes answered from the synced copy: a plain list, no pagination.
+_SYNCED_LIST_TEST = (
+	"const b = pm.response.json();\n"
+	'pm.test("has list", () => pm.expect(b.data).to.be.an("array"));\n'
+	'pm.test("says when it was synced", () => pm.expect(b.meta).to.have.property("synced_at"));'
+)
+
+
 def _nmis_list_save(id_var: str, name_var: str) -> str:
 	return (
 		f"{_NMIS_LIST_TEST}\n"
@@ -426,6 +434,30 @@ MARKETPLACE = [
 				tests=_nmis_list_save("marketplace_id", "marketplace_name"),
 			),
 			request(
+				"List markets in a region",
+				"GET",
+				"/market-prices/markets",
+				[200],
+				query={"region": "Oromia", "limit": "20"},
+				tests=_NMIS_LIST_TEST,
+			),
+			request(
+				"Nearby markets by coordinates",
+				"GET",
+				"/market-prices/markets/nearby",
+				[200],
+				query={"lat": "9.03", "lon": "38.74", "radius_km": "150", "limit": "5"},
+				tests=_SYNCED_LIST_TEST,
+			),
+			request(
+				"Nearby markets by place",
+				"GET",
+				"/market-prices/markets/nearby",
+				[200],
+				query={"region": "Oromia", "zone": "East Shewa", "woreda": "Adama"},
+				tests=_SYNCED_LIST_TEST,
+			),
+			request(
 				"Search markets",
 				"GET",
 				"/market-prices/markets",
@@ -454,6 +486,34 @@ MARKETPLACE = [
 				query={"commodity_id": "{{commodity_id}}", "marketplace_id": "{{marketplace_id}}"},
 				tests=_NMIS_PRICE_TEST
 				+ '\nif (d.price_date) pm.collectionVariables.set("price_date", d.price_date);',
+			),
+			request(
+				"Price summary with change and history",
+				"GET",
+				"/market-prices/summary",
+				[200],
+				query={"commodity_id": "{{commodity_id}}", "marketplace_id": "{{marketplace_id}}"},
+				tests='pm.test("has change and history", () => { const d = pm.response.json().data; pm.expect(d).to.have.property("available"); pm.expect(d).to.have.property("change"); pm.expect(d.history).to.be.an("array"); });',
+			),
+			request(
+				"Price board of a market",
+				"GET",
+				"/market-prices/board",
+				[200],
+				query={"marketplace_id": "{{marketplace_id}}"},
+				tests=_SYNCED_LIST_TEST,
+			),
+			request(
+				"Same commodity at other markets",
+				"GET",
+				"/market-prices/other-markets",
+				[200],
+				query={
+					"commodity_id": "{{commodity_id}}",
+					"marketplace_id": "{{marketplace_id}}",
+					"limit": "5",
+				},
+				tests=_SYNCED_LIST_TEST,
 			),
 			request(
 				"Latest livestock price (by ID)",

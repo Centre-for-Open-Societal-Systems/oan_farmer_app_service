@@ -253,6 +253,7 @@ spec:
 {{- end }}
 {{- end }}
       paths:
+      - /v1/admin/credentials
       - /v1/admin/permissions
       methods:
       - PUT
@@ -773,10 +774,14 @@ spec:
       - /grievance/:version/grievances/:ticket/timeline
       - /marketplace/:version/health
       - /marketplace/:version/market-prices
+      - /marketplace/:version/market-prices/board
       - /marketplace/:version/market-prices/commodities
       - /marketplace/:version/market-prices/latest
       - /marketplace/:version/market-prices/marketplaces
       - /marketplace/:version/market-prices/markets
+      - /marketplace/:version/market-prices/markets/nearby
+      - /marketplace/:version/market-prices/other-markets
+      - /marketplace/:version/market-prices/summary
       methods:
       - GET
     plugins:
