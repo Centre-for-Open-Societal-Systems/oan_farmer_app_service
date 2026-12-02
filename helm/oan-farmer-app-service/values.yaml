@@ -177,6 +177,6 @@ upstreams:
 - upstream: grievance
   base_url: "https://grievance-service.{{ .Values.global.baseDomain }}"
 - upstream: consent
-  base_url: "https://consent-manager.{{ .Values.global.baseDomain }}"
+  base_url: "https://consent-manager-bene.{{ .Values.global.baseDomain }}/api/consent-manager-bene"
 - upstream: marketplace
   base_url: "https://api.nmis.click/api"
