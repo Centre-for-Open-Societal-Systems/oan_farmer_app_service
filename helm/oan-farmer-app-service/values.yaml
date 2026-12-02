@@ -169,3 +169,14 @@ iamServices:
   # nor a default role. Created by oan_farmer_app_service.setup.install.
   default_roles:
   - OAN Farmer
+
+# Backend rows seeded into OAN Farmer App Settings (`upstreams`) when missing (Desk UI edits are kept).
+upstreams:
+- upstream: a2c
+  base_url: "https://a2c-service.{{ .Values.global.baseDomain }}"
+- upstream: grievance
+  base_url: "https://grievance-service.{{ .Values.global.baseDomain }}"
+- upstream: consent
+  base_url: "https://consent-manager-bene.{{ .Values.global.baseDomain }}/api/consent-manager-bene"
+- upstream: marketplace
+  base_url: "https://api.nmis.click/api"
