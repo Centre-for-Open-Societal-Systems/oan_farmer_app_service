@@ -54,24 +54,24 @@ Run `bench migrate` after installing, to create the settings doctype.
 
 ## Routes
 
-| Mobile                                                                                                                                      | Handled by | Upstream, after `base_url` (`<v>` is the version the app sent) |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------- |
-| `POST /v1/auth/iam/token`                                                                                                                   | Frappe     | IAM `/auth/callback`                                           |
-| `GET, POST /grievance/<v>/grievances`                                                                                                       | Frappe     | `/<v>/grievances`                                              |
-| `GET /grievance/<v>/grievances/<ticket>/timeline`                                                                                           | Frappe     | same path under `/<v>`                                         |
-| `POST /grievance/<v>/grievances/<ticket>/action`                                                                                            | Frappe     | same; `Reopen` and `Close Case` only                           |
-| `POST /grievance/<v>/grievances/<ticket>/feedback`                                                                                          | Frappe     | same                                                           |
-| `GET /grievance/<v>/submitters/options`                                                                                                     | Frappe     | `/<v>/submitters/options`                                      |
-| `GET /grievance/<v>/administrative-areas`, `.../<area>/ancestors`                                                                           | Frappe     | `/<v>/administrative-areas...`                                 |
-| `GET, POST /grievance/<v>/grievances/<ticket>/attachments`                                                                                  | APISIX     | `<GRIEVANCE_API_PREFIX>/<v>/grievances/<ticket>/attachments`   |
-| `GET /grievance/<v>/attachments/<id>/view`, `/download`; `DELETE .../attachments/<id>`                                                      | APISIX     | `<GRIEVANCE_API_PREFIX>/<v>/attachments/...`                   |
-| `GET /grievance/<v>/grievances/<ticket>/export`                                                                                             | APISIX     | `<GRIEVANCE_API_PREFIX>/<v>/grievances/<ticket>/export`        |
-| `GET /a2c/<v>/catalog/facets`, `/products`, `/banks/<id>`, `/saved-products`; `PUT, DELETE .../saved-products/<id>`                         | Frappe     | `/<v>/catalog/...`                                             |
-| `GET, POST /a2c/<v>/applications`; `GET, PATCH .../applications/<id>`; `POST .../submit`                                                    | Frappe     | `/<v>/applications...`                                         |
-| `GET /a2c/<v>/applications/<id>/documents`                                                                                                  | Frappe     | `/<v>/loan-applications/<id>/documents`                        |
+| Mobile                                                                                                                                         | Handled by | Upstream, after `base_url` (`<v>` is the version the app sent) |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------- |
+| `POST /v1/auth/iam/token`                                                                                                                      | Frappe     | IAM `/auth/callback`                                           |
+| `GET, POST /grievance/<v>/grievances`                                                                                                          | Frappe     | `/<v>/grievances`                                              |
+| `GET /grievance/<v>/grievances/<ticket>/timeline`                                                                                              | Frappe     | same path under `/<v>`                                         |
+| `POST /grievance/<v>/grievances/<ticket>/action`                                                                                               | Frappe     | same; `Reopen` and `Close Case` only                           |
+| `POST /grievance/<v>/grievances/<ticket>/feedback`                                                                                             | Frappe     | same                                                           |
+| `GET /grievance/<v>/submitters/options`                                                                                                        | Frappe     | `/<v>/submitters/options`                                      |
+| `GET /grievance/<v>/administrative-areas`, `.../<area>/ancestors`                                                                              | Frappe     | `/<v>/administrative-areas...`                                 |
+| `GET, POST /grievance/<v>/grievances/<ticket>/attachments`                                                                                     | APISIX     | `<GRIEVANCE_API_PREFIX>/<v>/grievances/<ticket>/attachments`   |
+| `GET /grievance/<v>/attachments/<id>/view`, `/download`; `DELETE .../attachments/<id>`                                                         | APISIX     | `<GRIEVANCE_API_PREFIX>/<v>/attachments/...`                   |
+| `GET /grievance/<v>/grievances/<ticket>/export`                                                                                                | APISIX     | `<GRIEVANCE_API_PREFIX>/<v>/grievances/<ticket>/export`        |
+| `GET /a2c/<v>/catalog/facets`, `/products`, `/banks/<id>`, `/saved-products`; `PUT, DELETE .../saved-products/<id>`                            | Frappe     | `/<v>/catalog/...`                                             |
+| `GET, POST /a2c/<v>/applications`; `GET, PATCH .../applications/<id>`; `POST .../submit`                                                       | Frappe     | `/<v>/applications...`                                         |
+| `GET /a2c/<v>/applications/<id>/documents`                                                                                                     | Frappe     | `/<v>/loan-applications/<id>/documents`                        |
 | `GET /a2c/<v>/consent-requests/reasons`, `/allowed-fields`; `POST .../consent-requests/otp`, `/otp/verify`, `/otp/resend`, `/consent-requests` | Frappe     | `/<v>/consent/...`                                             |
-| `GET /a2c/<v>/consent-requests/<id>`; `POST .../consent-requests/<id>/verify-otp`, `/resend-otp`, `/farmer-data`                           | Frappe     | `/<v>/consent/requests/<id>...`                                |
-| `GET /consent/<v>/consents`, `/consents/<id>`, `/consent-receipts/<id>`; `POST .../consents/<id>/revoke`                                    | Frappe     | `/consent/<v>/my/...`                                          |
+| `GET /a2c/<v>/consent-requests/<id>`; `POST .../consent-requests/<id>/verify-otp`, `/resend-otp`, `/farmer-data`                               | Frappe     | `/<v>/consent/requests/<id>...`                                |
+| `GET /consent/<v>/consents`, `/consents/<id>`, `/consent-receipts/<id>`; `POST .../consents/<id>/revoke`                                       | Frappe     | `/consent/<v>/my/...`                                          |
 
 Every route needs a bearer token except `/grievance/<v>/submitters/options` and `/grievance/<v>/administrative-areas...`, which the grievance backend serves to guests. Each `Route` carries the `auth` its backend declares (`"public"` for those), and the auth service enforces it.
 
