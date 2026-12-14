@@ -422,8 +422,8 @@ services:
     - /a2c/:version/catalog/facets
     - /a2c/:version/catalog/products
     - /a2c/:version/catalog/saved-products
+    - /a2c/:version/consent-requests/:consent_request
     - /a2c/:version/consent-requests/allowed-fields
-    - /a2c/:version/consent-requests/farmers
     - /a2c/:version/consent-requests/reasons
     - /consent/:version/consent-receipts/:receipt_id
     - /consent/:version/consents
@@ -517,7 +517,11 @@ services:
     - /a2c/:version/applications
     - /a2c/:version/applications/:application_id/submit
     - /a2c/:version/consent-requests
+    - /a2c/:version/consent-requests/:consent_request/farmer-data
+    - /a2c/:version/consent-requests/:consent_request/resend-otp
+    - /a2c/:version/consent-requests/:consent_request/verify-otp
     - /a2c/:version/consent-requests/otp
+    - /a2c/:version/consent-requests/otp/resend
     - /a2c/:version/consent-requests/otp/verify
     - /consent/:version/consents/:consent_id/revoke
     - /grievance/:version/grievances
