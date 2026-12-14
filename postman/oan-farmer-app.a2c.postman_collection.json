@@ -481,80 +481,6 @@
       "name": "Consent and farmer profile",
       "item": [
         {
-          "name": "Find farmer by Fayda ID",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is one of [200, 400, 404]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 404]));",
-                  "",
-                  "const body = pm.response.json();",
-                  "pm.test(\"answers in the mobile envelope\", () => {",
-                  "  pm.expect(body).to.be.an(\"object\");",
-                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
-                  "});",
-                  "if (body.status === \"error\") {",
-                  "  pm.test(\"error carries a code and a message\", () => {",
-                  "    pm.expect(body.code).to.be.a(\"string\");",
-                  "    pm.expect(body.message).to.be.a(\"string\");",
-                  "  });",
-                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
-                  "    const text = pm.response.text();",
-                  "    pm.expect(text).to.not.include(\"Traceback\");",
-                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
-                  "  });",
-                  "}",
-                  ""
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "X-App-Version",
-                "value": "{{app_version}}"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}{{api_prefix}}/a2c/{{a2c_version}}/consent-requests/farmers",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "{{api_prefix}}",
-                "a2c",
-                "{{a2c_version}}",
-                "consent-requests",
-                "farmers"
-              ],
-              "query": [
-                {
-                  "key": "fayda_id",
-                  "value": "{{fayda_id}}"
-                }
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{access_token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
           "name": "Consent reasons",
           "event": [
             {
@@ -718,7 +644,9 @@
                   "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
                   "  });",
                   "}",
-                  ""
+                  "const d = pm.response.json().data || {};",
+                  "if (d.consent_request) pm.environment.set(\"consent_request\", d.consent_request);",
+                  "if (d.transaction_id) pm.environment.set(\"consent_transaction_id\", d.transaction_id);"
                 ]
               }
             }
@@ -777,6 +705,30 @@
         {
           "name": "Verify consent OTP",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const bucket = (pm.environment.get(\"otp_bucket_url\") || \"\").replace(/\\/+$/, \"\");",
+                  "if (bucket) {",
+                  "  pm.sendRequest(bucket + '/?list-type=2&prefix=otp/', (err, res) => {",
+                  "    if (err || !res) return;",
+                  "    const matches = [...res.text().matchAll(/<Key>(otp\\/20[^<]+\\.json)<\\/Key>/g)].map(m => m[1]).sort();",
+                  "    const latest = matches[matches.length - 1];",
+                  "    if (!latest) return;",
+                  "    pm.sendRequest(bucket + '/' + latest, (err2, res2) => {",
+                  "      if (err2 || !res2) return;",
+                  "      try {",
+                  "        const otp = res2.json().otp;",
+                  "        if (otp) pm.environment.set(\"consent_otp_code\", String(otp));",
+                  "      } catch (e) {}",
+                  "    });",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -848,7 +800,90 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"otp\": \"000000\",\n  \"transaction_id\": \"x\"\n}",
+              "raw": "{\n  \"consent_request\": \"{{consent_request}}\",\n  \"otp_code\": \"{{consent_otp_code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resend consent OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200, 400, 404, 429]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 404, 429]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/a2c/{{a2c_version}}/consent-requests/otp/resend",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "a2c",
+                "{{a2c_version}}",
+                "consent-requests",
+                "otp",
+                "resend"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consent_request\": \"{{consent_request}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -929,7 +964,438 @@
             },
             "body": {
               "mode": "raw",
+              "raw": "{\n  \"consent_request\": \"{{consent_request}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consent request (resource routes)",
+      "item": [
+        {
+          "name": "Open consent request and send OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200, 201, 400, 404]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 400, 404]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  "const d = pm.response.json().data || {};",
+                  "if (d.consent_request) pm.environment.set(\"consent_request\", d.consent_request);",
+                  "if (d.transaction_id) pm.environment.set(\"consent_transaction_id\", d.transaction_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/a2c/{{a2c_version}}/consent-requests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "a2c",
+                "{{a2c_version}}",
+                "consent-requests"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
               "raw": "{\n  \"fayda_id\": \"{{fayda_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consent request state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200, 403, 404]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 403, 404]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  "const d = pm.response.json().data || {};",
+                  "pm.test(\"names the next step\", () => { if (pm.response.code === 200) pm.expect(d.next_step).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/a2c/{{a2c_version}}/consent-requests/{{consent_request}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "a2c",
+                "{{a2c_version}}",
+                "consent-requests",
+                "{{consent_request}}"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resend consent OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200, 400, 404, 429]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 404, 429]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/a2c/{{a2c_version}}/consent-requests/{{consent_request}}/resend-otp",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "a2c",
+                "{{a2c_version}}",
+                "consent-requests",
+                "{{consent_request}}",
+                "resend-otp"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify consent OTP (approves the request)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const bucket = (pm.environment.get(\"otp_bucket_url\") || \"\").replace(/\\/+$/, \"\");",
+                  "if (bucket) {",
+                  "  pm.sendRequest(bucket + '/?list-type=2&prefix=otp/', (err, res) => {",
+                  "    if (err || !res) return;",
+                  "    const matches = [...res.text().matchAll(/<Key>(otp\\/20[^<]+\\.json)<\\/Key>/g)].map(m => m[1]).sort();",
+                  "    const latest = matches[matches.length - 1];",
+                  "    if (!latest) return;",
+                  "    pm.sendRequest(bucket + '/' + latest, (err2, res2) => {",
+                  "      if (err2 || !res2) return;",
+                  "      try {",
+                  "        const otp = res2.json().otp;",
+                  "        if (otp) pm.environment.set(\"consent_otp_code\", String(otp));",
+                  "      } catch (e) {}",
+                  "    });",
+                  "  });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200, 400, 404]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 404]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  "// data: { consent_request, transaction_id, openg2p_consent_id, status: 'Approved' }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/a2c/{{a2c_version}}/consent-requests/{{consent_request}}/verify-otp",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "a2c",
+                "{{a2c_version}}",
+                "consent-requests",
+                "{{consent_request}}",
+                "verify-otp"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp_code\": \"{{consent_otp_code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fetch farmer data (creates the farmer profile)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is one of [200, 201, 400, 404]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 400, 404]));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(\"answers in the mobile envelope\", () => {",
+                  "  pm.expect(body).to.be.an(\"object\");",
+                  "  pm.expect(body.status).to.be.oneOf([\"success\", \"error\"]);",
+                  "});",
+                  "if (body.status === \"error\") {",
+                  "  pm.test(\"error carries a code and a message\", () => {",
+                  "    pm.expect(body.code).to.be.a(\"string\");",
+                  "    pm.expect(body.message).to.be.a(\"string\");",
+                  "  });",
+                  "  pm.test(\"error does not leak a traceback or a backend URL\", () => {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include(\"Traceback\");",
+                  "    pm.expect(text).to.not.match(/https?:\\/\\/(?:127\\.0\\.0\\.1|localhost)/);",
+                  "  });",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-App-Version",
+                "value": "{{app_version}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}{{api_prefix}}/a2c/{{a2c_version}}/consent-requests/{{consent_request}}/farmer-data",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{api_prefix}}",
+                "a2c",
+                "{{a2c_version}}",
+                "consent-requests",
+                "{{consent_request}}",
+                "farmer-data"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
               "options": {
                 "raw": {
                   "language": "json"

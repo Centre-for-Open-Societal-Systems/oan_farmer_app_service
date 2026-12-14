@@ -129,6 +129,26 @@ def gate(path):
 
 NEW_KEY = 'pm.collectionVariables.set("idem_key", "run-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10));'
 
+# Reads the newest OTP the dev SMS stub wrote to the `otp_bucket_url` bucket into `consent_otp_code`.
+OTP_FROM_BUCKET = (
+	'const bucket = (pm.environment.get("otp_bucket_url") || "").replace(/\\/+$/, "");\n'
+	"if (bucket) {\n"
+	"  pm.sendRequest(bucket + '/?list-type=2&prefix=otp/', (err, res) => {\n"
+	"    if (err || !res) return;\n"
+	"    const matches = [...res.text().matchAll(/<Key>(otp\\/20[^<]+\\.json)<\\/Key>/g)].map(m => m[1]).sort();\n"
+	"    const latest = matches[matches.length - 1];\n"
+	"    if (!latest) return;\n"
+	"    pm.sendRequest(bucket + '/' + latest, (err2, res2) => {\n"
+	"      if (err2 || !res2) return;\n"
+	"      try {\n"
+	"        const otp = res2.json().otp;\n"
+	'        if (otp) pm.environment.set("consent_otp_code", String(otp));\n'
+	"      } catch (e) {}\n"
+	"    });\n"
+	"  });\n"
+	"}"
+)
+
 # --------------------------------------------------------------------------- Grievance
 GRIEVANCE = [
 	folder("00 Gate", [gate("/submitters/options")]),
@@ -236,13 +256,6 @@ A2C = [
 	folder(
 		"Consent and farmer profile",
 		[
-			request(
-				"Find farmer by Fayda ID",
-				"GET",
-				"/consent-requests/farmers",
-				[200, 400, 404],
-				query={"fayda_id": "{{fayda_id}}"},
-			),
 			request("Consent reasons", "GET", "/consent-requests/reasons", [200]),
 			request("Allowed fields", "GET", "/consent-requests/allowed-fields", [200]),
 			request(
@@ -251,20 +264,77 @@ A2C = [
 				"/consent-requests/otp",
 				[200, 400, 404],
 				body={"fayda_id": "{{fayda_id}}"},
+				tests="const d = pm.response.json().data || {};\n"
+				'if (d.consent_request) pm.environment.set("consent_request", d.consent_request);\n'
+				'if (d.transaction_id) pm.environment.set("consent_transaction_id", d.transaction_id);',
 			),
 			request(
 				"Verify consent OTP",
 				"POST",
 				"/consent-requests/otp/verify",
 				[200, 400, 404],
-				body={"otp": "000000", "transaction_id": "x"},
+				body={"consent_request": "{{consent_request}}", "otp_code": "{{consent_otp_code}}"},
+				pre=OTP_FROM_BUCKET,
+			),
+			request(
+				"Resend consent OTP",
+				"POST",
+				"/consent-requests/otp/resend",
+				[200, 400, 404, 429],
+				body={"consent_request": "{{consent_request}}"},
 			),
 			request(
 				"Submit consent",
 				"POST",
 				"/consent-requests",
 				[200, 201, 400, 404],
+				body={"consent_request": "{{consent_request}}"},
+			),
+		],
+	),
+	folder(
+		"Consent request (resource routes)",
+		[
+			request(
+				"Open consent request and send OTP",
+				"POST",
+				"/consent-requests",
+				[200, 201, 400, 404],
 				body={"fayda_id": "{{fayda_id}}"},
+				tests="const d = pm.response.json().data || {};\n"
+				'if (d.consent_request) pm.environment.set("consent_request", d.consent_request);\n'
+				'if (d.transaction_id) pm.environment.set("consent_transaction_id", d.transaction_id);',
+			),
+			request(
+				"Consent request state",
+				"GET",
+				"/consent-requests/{{consent_request}}",
+				[200, 403, 404],
+				tests="const d = pm.response.json().data || {};\n"
+				'pm.test("names the next step", () => { if (pm.response.code === 200) pm.expect(d.next_step).to.be.a("string"); });',
+			),
+			request(
+				"Resend consent OTP",
+				"POST",
+				"/consent-requests/{{consent_request}}/resend-otp",
+				[200, 400, 404, 429],
+				body={},
+			),
+			request(
+				"Verify consent OTP (approves the request)",
+				"POST",
+				"/consent-requests/{{consent_request}}/verify-otp",
+				[200, 400, 404],
+				body={"otp_code": "{{consent_otp_code}}"},
+				pre=OTP_FROM_BUCKET,
+				tests="// data: { consent_request, transaction_id, openg2p_consent_id, status: 'Approved' }",
+			),
+			request(
+				"Fetch farmer data (creates the farmer profile)",
+				"POST",
+				"/consent-requests/{{consent_request}}/farmer-data",
+				[200, 201, 400, 404],
+				body={},
 			),
 		],
 	),

@@ -69,7 +69,8 @@ Run `bench migrate` after installing, to create the settings doctype.
 | `GET /a2c/<v>/catalog/facets`, `/products`, `/banks/<id>`, `/saved-products`; `PUT, DELETE .../saved-products/<id>`                         | Frappe     | `/<v>/catalog/...`                                             |
 | `GET, POST /a2c/<v>/applications`; `GET, PATCH .../applications/<id>`; `POST .../submit`                                                    | Frappe     | `/<v>/applications...`                                         |
 | `GET /a2c/<v>/applications/<id>/documents`                                                                                                  | Frappe     | `/<v>/loan-applications/<id>/documents`                        |
-| `GET /a2c/<v>/consent-requests/farmers`, `/reasons`, `/allowed-fields`; `POST .../consent-requests/otp`, `/otp/verify`, `/consent-requests` | Frappe     | `/<v>/consent/...`                                             |
+| `GET /a2c/<v>/consent-requests/reasons`, `/allowed-fields`; `POST .../consent-requests/otp`, `/otp/verify`, `/otp/resend`, `/consent-requests` | Frappe     | `/<v>/consent/...`                                             |
+| `GET /a2c/<v>/consent-requests/<id>`; `POST .../consent-requests/<id>/verify-otp`, `/resend-otp`, `/farmer-data`                           | Frappe     | `/<v>/consent/requests/<id>...`                                |
 | `GET /consent/<v>/consents`, `/consents/<id>`, `/consent-receipts/<id>`; `POST .../consents/<id>/revoke`                                    | Frappe     | `/consent/<v>/my/...`                                          |
 
 Every route needs a bearer token except `/grievance/<v>/submitters/options` and `/grievance/<v>/administrative-areas...`, which the grievance backend serves to guests. Each `Route` carries the `auth` its backend declares (`"public"` for those), and the auth service enforces it.
