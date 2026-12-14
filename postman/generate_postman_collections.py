@@ -129,6 +129,18 @@ def gate(path):
 
 NEW_KEY = 'pm.collectionVariables.set("idem_key", "run-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10));'
 
+# Keeps the consent request the OTP call opened, for the verify, resend and data-fetch calls.
+SAVE_CONSENT_REQUEST = (
+	"const d = pm.response.json().data || {};\n"
+	'if (d.consent_request) pm.environment.set("consent_request", d.consent_request);\n'
+	'if (d.transaction_id) pm.environment.set("consent_transaction_id", d.transaction_id);'
+)
+
+NEXT_STEP_TEST = (
+	"const d = pm.response.json().data || {};\n"
+	'pm.test("names the next step", () => { if (pm.response.code === 200) pm.expect(d.next_step).to.be.a("string"); });'
+)
+
 # Reads the newest OTP the dev SMS stub wrote to the `otp_bucket_url` bucket into `consent_otp_code`.
 OTP_FROM_BUCKET = (
 	'const bucket = (pm.environment.get("otp_bucket_url") || "").replace(/\\/+$/, "");\n'
@@ -264,9 +276,7 @@ A2C = [
 				"/consent-requests/otp",
 				[200, 400, 404],
 				body={"fayda_id": "{{fayda_id}}"},
-				tests="const d = pm.response.json().data || {};\n"
-				'if (d.consent_request) pm.environment.set("consent_request", d.consent_request);\n'
-				'if (d.transaction_id) pm.environment.set("consent_transaction_id", d.transaction_id);',
+				tests=SAVE_CONSENT_REQUEST,
 			),
 			request(
 				"Verify consent OTP",
@@ -301,17 +311,14 @@ A2C = [
 				"/consent-requests",
 				[200, 201, 400, 404],
 				body={"fayda_id": "{{fayda_id}}"},
-				tests="const d = pm.response.json().data || {};\n"
-				'if (d.consent_request) pm.environment.set("consent_request", d.consent_request);\n'
-				'if (d.transaction_id) pm.environment.set("consent_transaction_id", d.transaction_id);',
+				tests=SAVE_CONSENT_REQUEST,
 			),
 			request(
 				"Consent request state",
 				"GET",
 				"/consent-requests/{{consent_request}}",
 				[200, 403, 404],
-				tests="const d = pm.response.json().data || {};\n"
-				'pm.test("names the next step", () => { if (pm.response.code === 200) pm.expect(d.next_step).to.be.a("string"); });',
+				tests=NEXT_STEP_TEST,
 			),
 			request(
 				"Resend consent OTP",
