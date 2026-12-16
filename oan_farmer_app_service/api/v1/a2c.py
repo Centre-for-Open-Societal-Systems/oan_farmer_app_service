@@ -41,9 +41,6 @@ declare(
 			"/{version}/loan-applications/{application_id}/documents",
 			"List application documents",
 		),
-		Route(
-			("GET",), "/consent-requests/farmers", "/{version}/consent/farmers", "Search farmer by Fayda ID"
-		),
 		Route(("GET",), "/consent-requests/reasons", "/{version}/consent/reasons", "Consent reasons"),
 		Route(
 			("GET",),
@@ -56,10 +53,37 @@ declare(
 			("POST",), "/consent-requests/otp/verify", "/{version}/consent/otp/verify", "Verify consent OTP"
 		),
 		Route(
+			("POST",), "/consent-requests/otp/resend", "/{version}/consent/otp/resend", "Resend consent OTP"
+		),
+		Route(
 			("POST",),
 			"/consent-requests",
 			"/{version}/consent/requests",
-			"Submit consent, which creates the farmer profile",
+			"Open a consent request and send the OTP; a body with only `consent_request` submits it",
+		),
+		Route(
+			("GET",),
+			"/consent-requests/<consent_request>",
+			"/{version}/consent/requests/{consent_request}",
+			"Consent request state and next step",
+		),
+		Route(
+			("POST",),
+			"/consent-requests/<consent_request>/verify-otp",
+			"/{version}/consent/requests/{consent_request}/verify-otp",
+			"Verify consent OTP, which approves the request",
+		),
+		Route(
+			("POST",),
+			"/consent-requests/<consent_request>/resend-otp",
+			"/{version}/consent/requests/{consent_request}/resend-otp",
+			"Resend consent OTP",
+		),
+		Route(
+			("POST",),
+			"/consent-requests/<consent_request>/farmer-data",
+			"/{version}/consent/requests/{consent_request}/farmer-data",
+			"Fetch farmer data for an approved consent, which creates the farmer profile",
 		),
 	],
 )
