@@ -27,5 +27,11 @@ declare(
 			"/consent/{version}/my/receipts/{receipt_id}",
 			"Get my consent receipt",
 		),
+		Route(
+			("POST",),
+			"/consent-requests/<request_id>/deny",
+			"/consent/{version}/my/consent-requests/{request_id}/deny",
+			"Deny a consent request",
+		),
 	],
 )

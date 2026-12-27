@@ -412,6 +412,7 @@ CONSENT = [
 			request("Get a consent", "GET", "/consents/{{consent_id}}", [200, 404]),
 			request("Get a receipt", "GET", "/consent-receipts/{{receipt_id}}", [200, 404]),
 			request("Revoke a consent", "POST", "/consents/{{consent_id}}/revoke", [200, 404, 409], body={}),
+			request("Deny a consent request", "POST", "/consent-requests/{{consent_request_id}}/deny", [200, 403, 404, 409], body={}),
 		],
 	),
 ]
@@ -844,6 +845,7 @@ def main():
 				{"key": "ticket", "value": ""},
 				{"key": "application_id", "value": ""},
 				{"key": "consent_id", "value": ""},
+				{"key": "consent_request_id", "value": ""},
 				{"key": "idem_key", "value": ""},
 				{"key": "first_ticket", "value": ""},
 				{"key": "first_application", "value": ""},
