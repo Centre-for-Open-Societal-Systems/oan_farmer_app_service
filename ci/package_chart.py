@@ -53,7 +53,20 @@ def load_app_chart(work):
 	"""scripts/ci of oan-helm at OAN_HELM_REF, without its repository/ archives."""
 	target = work / "oan-helm"
 	for command in (
-		["git", "clone", "--quiet", "--depth", "1", "--filter=blob:none", "--sparse", "--no-checkout", "--branch", OAN_HELM_REF, OAN_HELM, str(target)],
+		[
+			"git",
+			"clone",
+			"--quiet",
+			"--depth",
+			"1",
+			"--filter=blob:none",
+			"--sparse",
+			"--no-checkout",
+			"--branch",
+			OAN_HELM_REF,
+			OAN_HELM,
+			str(target),
+		],
 		["git", "sparse-checkout", "set", "scripts/ci"],
 		["git", "checkout", "--quiet", OAN_HELM_REF],
 	):
