@@ -13,7 +13,7 @@
 //             + Verify (farmer-app-service.qa.oanstaging.com) + ci/package_chart.py publish (repository/staging/)
 //  main    -> nothing is rebuilt or deployed: staging's chart of this very source tree and its image get the version
 //             <__version__>-rc.<build>, both charts go to repository/staging/ of oan-helm (where -rc versions belong),
-//             and ci/release-uat.sh opens the oan-helm pull request that moves the UAT pins
+//             and ci/package_chart.py release-uat opens the oan-helm pull request that moves the UAT pins
 //             (environments/ati/oan-farmer-app-service.chart and oan-farmer-app-gateway.chart). An operator then runs
 //             oan-helm's environments/ati/install/farmer-app.sh, which uses helm/environments/uat of this repository. Merge staging into main with a merge commit, not squash.
 //  other branches: checks only (Lint is the GitHub workflow's job; nothing to build here).
@@ -316,7 +316,7 @@ pipeline {
             when { branch 'main' }
             steps {
                 withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
-                    sh 'bash ci/release-uat.sh'
+                    sh 'python3 ci/package_chart.py release-uat'
                 }
             }
         }

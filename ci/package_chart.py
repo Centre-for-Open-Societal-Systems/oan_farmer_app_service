@@ -9,10 +9,11 @@ this file only holds the constants of this repository and loads that file at OAN
     package_chart.py promote   staging: the develop chart of this source tree, its image also tagged for staging
     package_chart.py publish   adds built-chart/ to repository/<branch>/ of oan-helm
     package_chart.py gateway-package, gateway-publish   the same for the routes chart apisix/k8s (develop only)
+    package_chart.py release-uat   main: opens the oan-helm pull request that points UAT at the release candidate
 
 On main the version is <__version__>-rc.<BUILD_NUMBER>, a release candidate for UAT: promote takes the staging chart of
 this source tree, gateway-package the routes, and publish adds them to repository/staging/, the channel oan-helm keeps
--rc versions in.
+-rc versions in (config entry "release_candidate").
 
 See the docstring of app_chart.py for the environment each action needs.
 """
@@ -51,6 +52,11 @@ CONFIG = {
 		"release_name": "farmer-app-gateway",
 		"values_overlay": "helm/environments/dev/oan-farmer-app-gateway.yaml",
 	},
+	"release_candidate": {
+		"values_overlay": "helm/environments/uat/oan-farmer-app-service.yaml",
+		"gateway_values_overlay": "helm/environments/uat/oan-farmer-app-gateway.yaml",
+		"install": "Then run environments/ati/install/farmer-app.sh from an up-to-date oan-helm main.",
+	},
 }
 
 
@@ -69,35 +75,11 @@ def load_app_chart(work):
 	return module
 
 
-def release_candidate(module, config, env):
-	"""main: promote from the staging channel instead of develop, as -rc.<BUILD_NUMBER>, with the UAT values."""
-	load_promote = module.load_promote
-
-	def from_staging():
-		promote = load_promote()
-		promote.CHANNEL = promote.CHANNEL.replace("/repository/develop/", "/repository/staging/")
-		return promote
-
-	module.load_promote = from_staging
-	uat = "helm/environments/uat/%s.yaml"
-	config = {
-		**config,
-		"promote": {**config["promote"], "values_overlay": uat % config["chart"]},
-		"gateway": {**config["gateway"], "values_overlay": uat % config["gateway"]["chart"]},
-	}
-	return config, {**env, "BRANCH_NAME": "rc"}
-
-
 if __name__ == "__main__":
-	config, env = CONFIG, dict(os.environ)
-	on_main = env.get("BRANCH_NAME") == "main"
-	if on_main:
-		OAN_HELM_REF = "main"  # the first app_chart.py versions know no version but -develop and -staging
+	if os.environ.get("BRANCH_NAME") == "main":
+		OAN_HELM_REF = "main"  # the pinned app_chart.py knows no release candidates
 	work = Path(tempfile.mkdtemp(prefix="oan-helm-"))
 	try:
-		app_chart = load_app_chart(work)
-		if on_main:
-			config, env = release_candidate(app_chart, config, env)
-		sys.exit(app_chart.main(config, ROOT, env=env))
+		sys.exit(load_app_chart(work).main(CONFIG, ROOT))
 	finally:
 		shutil.rmtree(str(work), ignore_errors=True)
