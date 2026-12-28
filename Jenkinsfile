@@ -1,4 +1,5 @@
-// Farmer app (mobile BFF) - build, push and deploy to the oan_dev k3s node; staging promotes it to the QA cluster.
+// Farmer app (mobile BFF) - build, push and deploy to the oan_dev k3s node; staging promotes it to the QA cluster;
+// main releases it to UAT (ATI oan-cluster) through a pull request in oan-helm.
 //
 //  develop -> image eoan/oan-farmer-app-service/farmer-app-service:<__version__>-develop.<build> (= chart version)
 //             + ci/package_chart.py package (chart helm/oan-farmer-app-service with that version and image)
@@ -10,6 +11,11 @@
 //             + ci/deploy-helm-dev.sh with DEPLOY_ENV=staging (release `farmer-app`, namespace `farmer-app`, QA cluster
 //               through `oan-qa-kubeconfig`) + ci/deploy-gateway.sh (the routes of apisix/k8s, values of staging)
 //             + Verify (farmer-app-service.qa.oanstaging.com) + ci/package_chart.py publish (repository/staging/)
+//  main    -> nothing is rebuilt or deployed: staging's chart of this very source tree and its image get the version
+//             <__version__>-rc.<build>, both charts go to repository/staging/ of oan-helm (where -rc versions belong),
+//             and ci/release-uat.sh opens the oan-helm pull request that moves the UAT pins
+//             (environments/ati/oan-farmer-app-service.chart and oan-farmer-app-gateway.chart). An operator then runs
+//             oan-helm's environments/ati/install/farmer-app.sh. Merge staging into main with a merge commit, not squash.
 //  other branches: checks only (Lint is the GitHub workflow's job; nothing to build here).
 pipeline {
     agent any
@@ -38,8 +44,9 @@ pipeline {
             steps {
                 checkout scm
                 script {
-                    // develop: <__version__>-develop.<build>; staging: <init.yaml version>-staging.<build>.
-                    if (env.BRANCH_NAME == 'develop' || env.BRANCH_NAME == 'staging') {
+                    // develop: <__version__>-develop.<build>; staging: <init.yaml version>-staging.<build>;
+                    // main: <__version__>-rc.<build>.
+                    if (env.BRANCH_NAME in ['develop', 'staging', 'main']) {
                         env.IMMUTABLE_TAG = sh(returnStdout: true, script: 'python3 ci/package_chart.py version').trim()
                     }
                     env.IMAGE_URI = "${env.IMAGE_REGISTRY}/${env.ECR_REPO}"
@@ -272,6 +279,44 @@ pipeline {
                     withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
                         sh 'python3 ci/package_chart.py gateway-publish'
                     }
+                }
+            }
+        }
+
+        // main equals staging, so its image and chart exist already: they only get the -rc version.
+        stage('main → release candidate charts') {
+            when { branch 'main' }
+            steps {
+                script {
+                    env.IMAGE_TAG = env.IMMUTABLE_TAG
+                    env.SOURCE_COMMIT = sh(returnStdout: true, script: 'git rev-parse --verify HEAD').trim()
+                    env.COMMIT_SUBJECT = sh(returnStdout: true, script: 'git log -1 --pretty=%s').trim()
+                    env.IMAGE_REPOSITORY = env.IMAGE_URI
+                    // The workspace holds main only; promote needs the staging and develop commits the chart index names.
+                    withCredentials([gitUsernamePassword(credentialsId: scm.userRemoteConfigs[0].credentialsId, gitToolName: 'Default')]) {
+                        sh 'git fetch --quiet --no-tags origin +refs/heads/staging:refs/remotes/origin/staging +refs/heads/develop:refs/remotes/origin/develop'
+                    }
+                }
+                withCredentials([[
+                    $class: 'AmazonWebServicesCredentialsBinding',
+                    credentialsId: 'aws-ecr-creds'
+                ]]) {
+                    sh 'python3 ci/package_chart.py promote'
+                }
+                sh 'python3 ci/package_chart.py gateway-package'
+                withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
+                    sh 'python3 ci/package_chart.py publish'
+                    sh 'python3 ci/package_chart.py gateway-publish'
+                }
+            }
+        }
+
+        // Merging that pull request approves the release; nothing is deployed until the operator runs farmer-app.sh.
+        stage('main → UAT release PR (oan-helm)') {
+            when { branch 'main' }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
+                    sh 'bash ci/release-uat.sh'
                 }
             }
         }
