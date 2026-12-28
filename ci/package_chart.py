@@ -9,11 +9,17 @@ this file only holds the constants of this repository and loads that file at OAN
     package_chart.py promote   staging: the develop chart of this source tree, its image also tagged for staging
     package_chart.py publish   adds built-chart/ to repository/<branch>/ of oan-helm
     package_chart.py gateway-package, gateway-publish   the same for the routes chart apisix/k8s (develop only)
+    package_chart.py release-uat   main: opens the oan-helm pull request that points UAT at the release candidate
+
+On main the version is <__version__>-rc.<BUILD_NUMBER>, a release candidate for UAT: promote takes the staging chart of
+this source tree, gateway-package the routes, and publish adds them to repository/staging/, the channel oan-helm keeps
+-rc versions in (config entry "release_candidate").
 
 See the docstring of app_chart.py for the environment each action needs.
 """
 
 import importlib.util
+import os
 import shutil
 import subprocess
 import sys
@@ -46,6 +52,11 @@ CONFIG = {
 		"release_name": "farmer-app-gateway",
 		"values_overlay": "helm/environments/dev/oan-farmer-app-gateway.yaml",
 	},
+	"release_candidate": {
+		"values_overlay": "helm/environments/uat/oan-farmer-app-service.yaml",
+		"gateway_values_overlay": "helm/environments/uat/oan-farmer-app-gateway.yaml",
+		"install": "Then run environments/ati/install/farmer-app.sh from an up-to-date oan-helm main.",
+	},
 }
 
 
@@ -65,6 +76,8 @@ def load_app_chart(work):
 
 
 if __name__ == "__main__":
+	if os.environ.get("BRANCH_NAME") == "main":
+		OAN_HELM_REF = "main"  # the pinned app_chart.py knows no release candidates
 	work = Path(tempfile.mkdtemp(prefix="oan-helm-"))
 	try:
 		sys.exit(load_app_chart(work).main(CONFIG, ROOT))
