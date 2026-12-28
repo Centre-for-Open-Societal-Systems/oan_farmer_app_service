@@ -15,7 +15,7 @@
 //             <__version__>-rc.<build>, both charts go to repository/staging/ of oan-helm (where -rc versions belong),
 //             and ci/release-uat.sh opens the oan-helm pull request that moves the UAT pins
 //             (environments/ati/oan-farmer-app-service.chart and oan-farmer-app-gateway.chart). An operator then runs
-//             oan-helm's environments/ati/install/farmer-app.sh. Merge staging into main with a merge commit, not squash.
+//             oan-helm's environments/ati/install/farmer-app.sh, which uses helm/environments/uat of this repository. Merge staging into main with a merge commit, not squash.
 //  other branches: checks only (Lint is the GitHub workflow's job; nothing to build here).
 pipeline {
     agent any

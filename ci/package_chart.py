@@ -12,7 +12,7 @@ this file only holds the constants of this repository and loads that file at OAN
 
 On main the version is <__version__>-rc.<BUILD_NUMBER>, a release candidate for UAT: promote takes the staging chart of
 this source tree, gateway-package the routes, and publish adds them to repository/staging/, the channel oan-helm keeps
--rc versions in. The UAT values are in oan-helm, environments/ati/values/.
+-rc versions in.
 
 See the docstring of app_chart.py for the environment each action needs.
 """
@@ -79,7 +79,7 @@ def release_candidate(module, config, env):
 		return promote
 
 	module.load_promote = from_staging
-	uat = "environments/ati/values/%s.yaml"
+	uat = "helm/environments/uat/%s.yaml"
 	config = {
 		**config,
 		"promote": {**config["promote"], "values_overlay": uat % config["chart"]},
