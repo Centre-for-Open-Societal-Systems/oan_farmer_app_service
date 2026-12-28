@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OAN_HELM = "https://github.com/Centre-for-Open-Societal-Systems/oan-helm.git"
-OAN_HELM_REF = "9e65eb8d78801c14d023355cdfc0cae730267423"
+OAN_HELM_REF = "main"
 
 CONFIG = {
 	"chart": "oan-farmer-app-service",
@@ -64,7 +64,20 @@ def load_app_chart(work):
 	"""scripts/ci of oan-helm at OAN_HELM_REF, without its repository/ archives."""
 	target = work / "oan-helm"
 	for command in (
-		["git", "clone", "--quiet", "--filter=blob:none", "--sparse", "--no-checkout", OAN_HELM, str(target)],
+		[
+			"git",
+			"clone",
+			"--quiet",
+			"--depth",
+			"1",
+			"--filter=blob:none",
+			"--sparse",
+			"--no-checkout",
+			"--branch",
+			OAN_HELM_REF,
+			OAN_HELM,
+			str(target),
+		],
 		["git", "sparse-checkout", "set", "scripts/ci"],
 		["git", "checkout", "--quiet", OAN_HELM_REF],
 	):
