@@ -133,6 +133,7 @@ services:
       tier: auth-admin
       auth: bearer
     uris:
+    - /v1/admin/delegated-users
     - /v1/admin/permissions/reset
     - /v1/admin/roles
     - /v1/admin/users
@@ -426,6 +427,7 @@ services:
     - /a2c/:version/consent-requests/allowed-fields
     - /a2c/:version/consent-requests/reasons
     - /consent/:version/consent-receipts/:receipt_id
+    - /consent/:version/consent-requests/:request_id
     - /consent/:version/consents
     - /consent/:version/consents/:consent_id
     - /grievance/:version/grievances
@@ -523,6 +525,9 @@ services:
     - /a2c/:version/consent-requests/otp
     - /a2c/:version/consent-requests/otp/resend
     - /a2c/:version/consent-requests/otp/verify
+    - /consent/:version/consent-requests/:request_id/approve
+    - /consent/:version/consent-requests/:request_id/authenticate
+    - /consent/:version/consent-requests/:request_id/deny
     - /consent/:version/consents/:consent_id/revoke
     - /grievance/:version/grievances
     - /grievance/:version/grievances/:ticket/action

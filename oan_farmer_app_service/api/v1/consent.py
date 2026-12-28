@@ -1,4 +1,5 @@
-"""Consent Manager, the long-lived data-sharing record. Beneficiary routes only (`/my/*`).
+"""Consent Manager, the long-lived data-sharing record. Beneficiary routes: `/my/*`, and reading
+and answering a consent request.
 
 `POST /consent/v1/consent-requests` is requester-side and deliberately absent.
 """
@@ -26,6 +27,30 @@ declare(
 			"/consent-receipts/<receipt_id>",
 			"/consent/{version}/my/receipts/{receipt_id}",
 			"Get my consent receipt",
+		),
+		Route(
+			("GET",),
+			"/consent-requests/<request_id>",
+			"/consent/{version}/consent-requests/{request_id}",
+			"Get a consent request",
+		),
+		Route(
+			("POST",),
+			"/consent-requests/<request_id>/authenticate",
+			"/consent/{version}/consent-requests/{request_id}/authenticate",
+			"Authenticate for a consent request",
+		),
+		Route(
+			("POST",),
+			"/consent-requests/<request_id>/approve",
+			"/consent/{version}/consent-requests/{request_id}/approve",
+			"Approve a consent request",
+		),
+		Route(
+			("POST",),
+			"/consent-requests/<request_id>/deny",
+			"/consent/{version}/consent-requests/{request_id}/deny",
+			"Deny a consent request",
 		),
 	],
 )

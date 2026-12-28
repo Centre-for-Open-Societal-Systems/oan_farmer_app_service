@@ -6,6 +6,7 @@ from oan_farmer_app_service.api.upstream import SETTINGS_DOCTYPE
 from oan_farmer_app_service.farmer_app.doctype.oan_farmer_app_settings.oan_farmer_app_settings import (
 	MARKET_DEFAULTS,
 )
+from oan_farmer_app_service.setup.integration_admin import ensure_role as ensure_integration_admin_role
 
 # Given to whoever signs in with a national ID (eSignet): the `beneficiary` `OAN IAM Service`
 # row names it as its default role (helm/oan-farmer-app-service/values.yaml). No Desk.
@@ -17,11 +18,13 @@ ROLES = [(FARMER_ROLE, 0)]
 def after_install():
 	ensure_roles()
 	ensure_settings()
+	ensure_integration_admin_role()
 
 
 def after_migrate():
 	ensure_roles()
 	ensure_settings()
+	ensure_integration_admin_role()
 
 
 def ensure_roles():

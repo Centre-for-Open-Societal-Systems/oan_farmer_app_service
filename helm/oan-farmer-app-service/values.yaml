@@ -153,6 +153,15 @@ global:
 # hosts follow global.baseDomain. Empty: no Job. An environment that changes one entry repeats the whole
 # list, as Helm replaces lists. Rows removed from the list stay in the DB.
 # Farmers sign in with their national ID only: the same eSignet row as A2C (oan_a2c helm/oan-a2c-service).
+# The integration admin: the Desk user that holds only `Farmer App Integration Admin`, created by the
+# site settings Job if missing. Its password is generated into Secret <release>-integration-admin (key
+# `password`), unless existingSecret names your own. Empty email: integration-admin@farmer-app.oan.internal.
+# The Job never changes the password or email of an existing user.
+integrationAdmin:
+  username: integration-admin
+  email: ""
+  existingSecret: ""
+
 siteSettingsJob:
   backoffLimit: 3
   ttlSecondsAfterFinished: 86400
