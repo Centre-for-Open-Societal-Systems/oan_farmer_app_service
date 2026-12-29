@@ -1,0 +1,86 @@
+# Values for the oan-farmer-app-service chart (helm/oan-farmer-app-service).
+# Target: ATI's oan-cluster, the UAT environment. Release `farmer-app`, namespace `farmer-app`. Installed by an operator with
+# oan-helm's environments/ati/install/farmer-app.sh, which reads this file at the commit the released chart was built from
+# and checks the Secrets below first. No secrets here.
+#
+# Set at install, not here:
+# - frappe.image.tag: the release candidate `<__version__>-rc.<build>`: the staging image of the same source tree, tagged
+#   on main by `ci/package_chart.py promote`. Nothing is rebuilt.
+#
+# Needed in namespace farmer-app: Secret oan-frappe-common-db (key `password`, the database's postgres password) and Secret
+# ecr-creds (written by ati-platform of oan-helm).
+
+global:
+  baseDomain: ati.gov.et
+
+# The chart's login options and backends with ATI's host names (<name>-oan). Helm replaces a whole list, so repeat here what
+# changes in the chart's values.yaml.
+iamServices:
+- key: beneficiary
+  label: National ID (eSignet)
+  enabled: 1
+  sort_order: 30
+  base_url: https://bene-iam-oan.{{ .Values.global.baseDomain }}
+  provider_id: 11
+  issuer: https://esignet-oan.{{ .Values.global.baseDomain }}
+  default_roles:
+  - OAN Farmer
+
+upstreams:
+- upstream: a2c
+  base_url: https://a2c-service-oan.{{ .Values.global.baseDomain }}
+- upstream: grievance
+  base_url: https://grievance-service-oan.{{ .Values.global.baseDomain }}
+- upstream: consent
+  base_url: https://consent-manager-bene-oan.{{ .Values.global.baseDomain }}/api/consent-manager-bene
+- upstream: marketplace
+  base_url: https://api.nmis.click/api
+
+frappe:
+  image:
+    # Jenkinsfile ECR_REPO.
+    repository: 379220350808.dkr.ecr.ap-south-1.amazonaws.com/eoan/oan-farmer-app-service/farmer-app-service
+  # ATI nodes have no ECR role: pull with ati-platform's Secret.
+  imagePullSecrets:
+  - name: ecr-creds
+
+  # ATI's PostgreSQL VM through the database proxy of ati-platform.
+  dbHost: service-db.db-proxy.svc.cluster.local
+  dbPort: 5432
+  dbRootUser: postgres
+
+  nginx:
+    environment:
+      # The public host is not the site name, so nginx names the site itself.
+      frappeSiteNameHeader: farmer-app-service
+      # Trust X-Forwarded-For from the RKE2 pod network (Istio in front of nginx for the desk).
+      upstreamRealIPAddress: 10.42.0.0/16
+
+  persistence:
+    worker:
+      # ReadWriteMany.
+      storageClass: harvester-rwx
+
+  # Redis holds only cache and job queues: no volume (new Harvester volumes did not mount on 2026-12-07). The image is
+  # pinned: the chart's tag can move.
+  redis-cache:
+    image:
+      digest: sha256:dbb0640d1e57c5ad6aee1b7b9a9c0ba5217ec8c274600f28f6cc9b5b43cd61bb
+    master:
+      persistence:
+        enabled: false
+  redis-queue:
+    image:
+      digest: sha256:dbb0640d1e57c5ad6aee1b7b9a9c0ba5217ec8c274600f28f6cc9b5b43cd61bb
+    master:
+      persistence:
+        enabled: false
+
+  siteConfig:
+    values:
+      host_name: https://farmer-app-service-oan.ati.gov.et
+
+  jobs:
+    createSite:
+      # Permanent: the site's folder and its database name come from it. No domain in it on purpose.
+      siteName: farmer-app-service

@@ -1,0 +1,143 @@
+{
+  "actions": [],
+  "creation": "2026-11-30 10:00:00.000000",
+  "description": "Copied from NMIS by the market price sync (market_sync.py). Not edited by hand. One validated price of a commodity at a market on a collection date.",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "commodity",
+    "marketplace",
+    "price_date",
+    "validated_at",
+    "currency",
+    "producer_section",
+    "producer_min",
+    "producer_column",
+    "producer_max",
+    "wholesale_section",
+    "wholesale_min",
+    "wholesale_column",
+    "wholesale_max",
+    "retail_section",
+    "retail_min",
+    "retail_column",
+    "retail_max"
+  ],
+  "fields": [
+    {
+      "fieldname": "commodity",
+      "fieldtype": "Link",
+      "label": "Commodity",
+      "options": "OAN Market Commodity",
+      "reqd": 1,
+      "search_index": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "marketplace",
+      "fieldtype": "Link",
+      "label": "Market",
+      "options": "OAN Market",
+      "reqd": 1,
+      "search_index": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "price_date",
+      "fieldtype": "Date",
+      "label": "Price Date",
+      "reqd": 1,
+      "search_index": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "validated_at",
+      "fieldtype": "Datetime",
+      "label": "Validated At"
+    },
+    {
+      "fieldname": "currency",
+      "fieldtype": "Data",
+      "label": "Currency"
+    },
+    {
+      "fieldname": "producer_section",
+      "fieldtype": "Section Break",
+      "label": "Producer"
+    },
+    {
+      "fieldname": "producer_min",
+      "fieldtype": "Float",
+      "label": "Min"
+    },
+    {
+      "fieldname": "producer_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "producer_max",
+      "fieldtype": "Float",
+      "label": "Max"
+    },
+    {
+      "fieldname": "wholesale_section",
+      "fieldtype": "Section Break",
+      "label": "Wholesale"
+    },
+    {
+      "fieldname": "wholesale_min",
+      "fieldtype": "Float",
+      "label": "Min"
+    },
+    {
+      "fieldname": "wholesale_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "wholesale_max",
+      "fieldtype": "Float",
+      "label": "Max"
+    },
+    {
+      "fieldname": "retail_section",
+      "fieldtype": "Section Break",
+      "label": "Retail"
+    },
+    {
+      "fieldname": "retail_min",
+      "fieldtype": "Float",
+      "label": "Min"
+    },
+    {
+      "fieldname": "retail_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "retail_max",
+      "fieldtype": "Float",
+      "label": "Max"
+    }
+  ],
+  "in_create": 1,
+  "index_web_pages_for_search": 0,
+  "links": [],
+  "modified": "2026-11-30 10:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "Farmer App",
+  "name": "OAN Market Price",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "read": 1,
+      "report": 1,
+      "export": 1,
+      "role": "System Manager"
+    }
+  ],
+  "read_only": 1,
+  "sort_field": "price_date",
+  "sort_order": "DESC",
+  "states": []
+}

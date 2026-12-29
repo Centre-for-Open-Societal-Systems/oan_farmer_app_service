@@ -1,0 +1,82 @@
+{
+  "actions": [],
+  "creation": "2026-11-30 10:00:00.000000",
+  "description": "Sync state of one commodity at one market: what the market price sync has asked NMIS so far.",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "commodity",
+    "marketplace",
+    "has_price",
+    "last_checked",
+    "checked_until",
+    "backfilled_through"
+  ],
+  "fields": [
+    {
+      "fieldname": "commodity",
+      "fieldtype": "Link",
+      "label": "Commodity",
+      "options": "OAN Market Commodity",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "marketplace",
+      "fieldtype": "Link",
+      "label": "Market",
+      "options": "OAN Market",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "has_price",
+      "fieldtype": "Check",
+      "label": "Has Price",
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "description": "NMIS has validated a price for this pair at least once."
+    },
+    {
+      "fieldname": "last_checked",
+      "fieldtype": "Datetime",
+      "label": "Last Checked",
+      "search_index": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "checked_until",
+      "fieldtype": "Date",
+      "label": "Checked Until",
+      "description": "Every day up to this one has been asked about."
+    },
+    {
+      "fieldname": "backfilled_through",
+      "fieldtype": "Date",
+      "label": "Backfilled Through",
+      "description": "Every day from this one up to the first price seen has been asked about."
+    }
+  ],
+  "in_create": 1,
+  "index_web_pages_for_search": 0,
+  "links": [],
+  "modified": "2026-11-30 10:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "Farmer App",
+  "name": "OAN Market Price Series",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "read": 1,
+      "report": 1,
+      "export": 1,
+      "role": "System Manager"
+    }
+  ],
+  "read_only": 1,
+  "sort_field": "last_checked",
+  "sort_order": "DESC",
+  "states": []
+}
