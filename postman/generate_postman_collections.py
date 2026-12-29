@@ -141,6 +141,37 @@ NEXT_STEP_TEST = (
 	'pm.test("names the next step", () => { if (pm.response.code === 200) pm.expect(d.next_step).to.be.a("string"); });'
 )
 
+SAVE_TICKET_TEST = (
+	"const d = pm.response.json().data || {};\n"
+	"const ticket = d.ticket_number || d.name || d.ticket;\n"
+	'pm.test("returns a ticket", () => pm.expect(ticket, JSON.stringify(d)).to.be.ok);\n'
+	'if (ticket) pm.collectionVariables.set("ticket", ticket);\n'
+	'pm.collectionVariables.set("first_ticket", ticket || "");'
+)
+
+SAME_TICKET_TEST = (
+	"const d = pm.response.json().data || {};\n"
+	"const ticket = d.ticket_number || d.name || d.ticket;\n"
+	'pm.test("same ticket as the first call", () => pm.expect(ticket).to.eql(pm.collectionVariables.get("first_ticket")));'
+)
+
+SAVE_APPLICATION_TEST = (
+	"const d = pm.response.json().data || {};\n"
+	'pm.test("returns an application id", () => pm.expect(d.application_id, JSON.stringify(d)).to.be.ok);\n'
+	'if (d.application_id) { pm.collectionVariables.set("application_id", d.application_id); pm.collectionVariables.set("first_application", d.application_id); }'
+)
+
+SAME_APPLICATION_TEST = (
+	"const d = pm.response.json().data || {};\n"
+	'pm.test("same application as the first call", () => pm.expect(d.application_id).to.eql(pm.collectionVariables.get("first_application")));'
+)
+
+LIST_CONSENTS_TEST = (
+	"const b = pm.response.json();\n"
+	'if (b.status === "success") pm.test("has pagination", () => pm.expect(b.pagination).to.be.an("object"));\n'
+	'const first = (b.data || [])[0]; if (first && first.id) pm.collectionVariables.set("consent_id", first.id);'
+)
+
 # Reads the newest OTP the dev SMS stub wrote to the `otp_bucket_url` bucket into `consent_otp_code`.
 OTP_FROM_BUCKET = (
 	'const bucket = (pm.environment.get("otp_bucket_url") || "").replace(/\\/+$/, "");\n'
@@ -189,11 +220,7 @@ GRIEVANCE = [
 				},
 				idempotent=True,
 				pre=NEW_KEY,
-				tests="const d = pm.response.json().data || {};\n"
-				"const ticket = d.ticket_number || d.name || d.ticket;\n"
-				'pm.test("returns a ticket", () => pm.expect(ticket, JSON.stringify(d)).to.be.ok);\n'
-				'if (ticket) pm.collectionVariables.set("ticket", ticket);\n'
-				'pm.collectionVariables.set("first_ticket", ticket || "");',
+				tests=SAVE_TICKET_TEST,
 			),
 			request(
 				"Retry with the same Idempotency-Key replays the first answer",
@@ -206,9 +233,7 @@ GRIEVANCE = [
 					"submission_channel": "Mobile App",
 				},
 				idempotent=True,
-				tests="const d = pm.response.json().data || {};\n"
-				"const ticket = d.ticket_number || d.name || d.ticket;\n"
-				'pm.test("same ticket as the first call", () => pm.expect(ticket).to.eql(pm.collectionVariables.get("first_ticket")));',
+				tests=SAME_TICKET_TEST,
 			),
 			request(
 				"Same Idempotency-Key with a different body is refused",
@@ -356,9 +381,7 @@ A2C = [
 				body={"loan_product": "{{product}}", "requested_amount": 10000, "loan_reason": "Postman"},
 				idempotent=True,
 				pre=NEW_KEY,
-				tests="const d = pm.response.json().data || {};\n"
-				'pm.test("returns an application id", () => pm.expect(d.application_id, JSON.stringify(d)).to.be.ok);\n'
-				'if (d.application_id) { pm.collectionVariables.set("application_id", d.application_id); pm.collectionVariables.set("first_application", d.application_id); }',
+				tests=SAVE_APPLICATION_TEST,
 			),
 			request(
 				"Retry with the same Idempotency-Key replays the first answer",
@@ -367,8 +390,7 @@ A2C = [
 				[200, 201],
 				body={"loan_product": "{{product}}", "requested_amount": 10000, "loan_reason": "Postman"},
 				idempotent=True,
-				tests="const d = pm.response.json().data || {};\n"
-				'pm.test("same application as the first call", () => pm.expect(d.application_id).to.eql(pm.collectionVariables.get("first_application")));',
+				tests=SAME_APPLICATION_TEST,
 			),
 			request("List my applications", "GET", "/applications", [200]),
 			request("Get my application", "GET", "/applications/{{application_id}}", [200, 404]),
@@ -405,9 +427,7 @@ CONSENT = [
 				"/consents",
 				[200],
 				query={"page": "1", "size": "5"},
-				tests="const b = pm.response.json();\n"
-				'if (b.status === "success") pm.test("has pagination", () => pm.expect(b.pagination).to.be.an("object"));\n'
-				'const first = (b.data || [])[0]; if (first && first.id) pm.collectionVariables.set("consent_id", first.id);',
+				tests=LIST_CONSENTS_TEST,
 			),
 			request("Get a consent", "GET", "/consents/{{consent_id}}", [200, 404]),
 			request("Get a receipt", "GET", "/consent-receipts/{{receipt_id}}", [200, 404]),
