@@ -94,6 +94,7 @@ def callback(code: str, state: str, key: str | None = None):
 		return _refused(503, "SERVICE_UNAVAILABLE", _("Identity service unavailable"))
 
 	marker = frappe.cache.make_key("oan_mobile:used_code:" + hashlib.sha256(code.encode()).hexdigest())
+	# nosemgrep: frappe-cache-breaks-multitenancy -- key built with make_key, atomic nx=True
 	if not frappe.cache.set(marker, 1, nx=True, ex=USED_CODE_TTL):
 		return _refused(409, "DUPLICATE_ENTRY", _("This sign-in was already used. Please sign in again."))
 
