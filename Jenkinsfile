@@ -330,8 +330,10 @@ pipeline {
         // failed install, fix the cause and start a build of main by hand (only that may upgrade a failed release).
         stage('main → UAT oan-cluster (helm)') {
             when { beforeAgent true; branch 'main' }
-            agent { label 'oan-ci-deploy' }   // VPN agent with helm and kubectl; must reach rancher.ati.gov.et
-            options { timeout(time: 100, unit: 'MINUTES') }
+            // The registries' prod deploys run here: ATI allows only the Jenkins controller's address. It has one executor,
+            // shared with them, and neither helm nor kubectl: both run from the images those deploys use. Never build here.
+            agent { label 'ati-prod-deploy' }
+            options { timeout(time: 60, unit: 'MINUTES') }
             steps {
                 script {
                     env.RETRY_FAILED = currentBuild.getBuildCauses('hudson.model.Cause$UserIdCause').isEmpty() ? '0' : '1'
@@ -340,12 +342,28 @@ pipeline {
                     sh '''#!/usr/bin/env bash
                         set -euo pipefail
                         release="uat/oan-farmer-app-service-$IMMUTABLE_TAG"
-                        rm -rf oan-helm-uat
+                        rm -rf oan-helm-uat uat-tools
+                        trap 'rm -rf "$WORKSPACE/oan-helm-uat" "$WORKSPACE/uat-tools"' EXIT
                         git clone --quiet --depth 1 --filter=blob:none --sparse --no-checkout --branch "$release" \
                             https://github.com/Centre-for-Open-Societal-Systems/oan-helm.git oan-helm-uat
                         cd oan-helm-uat
                         git sparse-checkout set scripts/ci environments/ati
                         git checkout --quiet "$release"
+
+                        # Commands on PATH, not functions: oan-helm's scripts start shells of their own. Temporary files
+                        # go under the workspace, the only folder the containers see.
+                        mkdir -p "$WORKSPACE/uat-tools/tmp"
+                        tool() {
+                            {
+                                echo '#!/bin/sh'
+                                echo 'exec docker run --rm -i --network host -u "$(id -u):$(id -g)" -e HOME=/tmp -e KUBECONFIG=/kubeconfig -v "$KUBECONFIG:/kubeconfig:ro" -v "$WORKSPACE:$WORKSPACE" -w "$PWD" '"$2"' "$@"'
+                            } > "$WORKSPACE/uat-tools/$1"
+                            chmod +x "$WORKSPACE/uat-tools/$1"
+                        }
+                        tool helm alpine/helm:3.19.0
+                        tool kubectl registry.k8s.io/kubectl:v1.31.4
+                        export PATH="$WORKSPACE/uat-tools:$PATH" TMPDIR="$WORKSPACE/uat-tools/tmp"
+
                         bash scripts/ci/deliver_uat_app.sh farmer-app
 
                         # The installer waits for the Deployments only: also wait for the release's Jobs (site-config
