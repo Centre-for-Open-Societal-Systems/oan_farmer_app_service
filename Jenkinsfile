@@ -347,6 +347,23 @@ pipeline {
                         git sparse-checkout set scripts/ci environments/ati
                         git checkout --quiet "$release"
                         bash scripts/ci/deliver_uat_app.sh farmer-app
+
+                        # The installer waits for the Deployments only: also wait for the release's Jobs (site-config
+                        # runs bench migrate), so that a failed migration fails this build.
+                        jobs=$(helm get manifest farmer-app -n farmer-app \
+                            | awk '/^---/{job=0} /^kind: Job$/{job=1} job && /^  name: /{print $2; job=0}')
+                        [ -n "$jobs" ] || { echo "STOP: no Jobs found in release farmer-app"; exit 1; }
+                        for job in $jobs; do
+                            state=""
+                            for i in $(seq 1 90); do
+                                state=$(kubectl get job "$job" -n farmer-app \
+                                    -o jsonpath='{range .status.conditions[?(@.status=="True")]}{.type} {end}' || true)
+                                case "$state" in *Complete*|*Failed*) break ;; esac
+                                sleep 10
+                            done
+                            echo "job $job: ${state:-not finished}"
+                            case "$state" in *Complete*) ;; *) echo "STOP: $job did not complete; the database may be partly migrated"; exit 1 ;; esac
+                        done
                     '''
                 }
             }
