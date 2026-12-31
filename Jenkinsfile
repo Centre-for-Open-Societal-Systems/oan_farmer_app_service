@@ -324,6 +324,24 @@ pipeline {
             }
         }
 
+        // Nothing reaches UAT unless every GitHub check of this commit passed, as in farmer-registry. It waits up to 30
+        // minutes for running ones, here and not in the next stage, which holds the only executor of its label.
+        stage('main → checks green') {
+            when { branch 'main' }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
+                    sh '''#!/usr/bin/env bash
+                        set -euo pipefail
+                        check=$(mktemp)
+                        trap 'rm -f "$check"' EXIT
+                        curl -fsSL --retry 3 -o "$check" \
+                            https://raw.githubusercontent.com/Centre-for-Open-Societal-Systems/oan-helm/main/scripts/ci/require_green_checks.sh
+                        bash "$check" Centre-for-Open-Societal-Systems/oan_farmer_app_service HEAD
+                    '''
+                }
+            }
+        }
+
         // Every merge to main is installed on UAT, from the branch the release pull request was opened with. The script
         // stops before any change when the cluster is not oan-cluster, the version is older than what UAT runs, or the
         // dry run or the database backup fails. No automatic rollback: Helm cannot undo a Frappe migration. After a
