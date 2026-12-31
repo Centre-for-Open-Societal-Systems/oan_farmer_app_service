@@ -1,5 +1,5 @@
 // Farmer app (mobile BFF) - build, push and deploy to the oan_dev k3s node; staging promotes it to the QA cluster;
-// main releases it to UAT (ATI oan-cluster) through a pull request in oan-helm.
+// main releases it to UAT (ATI oan-cluster).
 //
 //  develop -> image eoan/oan-farmer-app-service/farmer-app-service:<__version__>-develop.<build> (= chart version)
 //             + ci/package_chart.py package (chart helm/oan-farmer-app-service with that version and image)
@@ -11,18 +11,21 @@
 //             + ci/deploy-helm-dev.sh with DEPLOY_ENV=staging (release `farmer-app`, namespace `farmer-app`, QA cluster
 //               through `oan-qa-kubeconfig`) + ci/deploy-gateway.sh (the routes of apisix/k8s, values of staging)
 //             + Verify (farmer-app-service.qa.oanstaging.com) + ci/package_chart.py publish (repository/staging/)
-//  main    -> nothing is rebuilt or deployed: staging's chart of this very source tree and its image get the version
-//             <__version__>-rc.<build>, both charts go to repository/staging/ of oan-helm (where -rc versions belong),
+//  main    -> nothing is rebuilt: staging's chart of this very source tree and its image get the version
+//             <__version__>-rc.<build>, both charts go to repository/main/ of oan-helm,
 //             and ci/package_chart.py release-uat opens the oan-helm pull request that moves the UAT pins
-//             (environments/ati/oan-farmer-app-service.chart and oan-farmer-app-gateway.chart). An operator then runs
-//             oan-helm's environments/ati/install/farmer-app.sh, which uses helm/environments/uat of this repository. Merge staging into main with a merge commit, not squash.
+//             (environments/ati/oan-farmer-app-service.chart and oan-farmer-app-gateway.chart).
+//             + oan-helm's scripts/ci/deliver_uat_app.sh with the pins of that pull request (releases `farmer-app` and
+//               `farmer-app-gateway`, namespace `farmer-app`, oan-cluster through `uat-farmer-app-deployer-kubeconfig`,
+//               values of helm/environments/uat): dry run, database backup, install, checks.
+//             Merge the pull request once the build is green, so oan-helm records what UAT runs. Merge staging into main with a merge commit, not squash.
 //  other branches: checks only (Lint is the GitHub workflow's job; nothing to build here).
 pipeline {
     agent any
 
     options {
         disableConcurrentBuilds()
-        timeout(time: 60, unit: 'MINUTES')
+        timeout(time: 120, unit: 'MINUTES')
     }
 
     environment {
@@ -311,12 +314,40 @@ pipeline {
             }
         }
 
-        // Merging that pull request approves the release; nothing is deployed until the operator runs farmer-app.sh.
+        // Moves the UAT pins on a branch of oan-helm; the next stage installs from that branch.
         stage('main → UAT release PR (oan-helm)') {
             when { branch 'main' }
             steps {
                 withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
                     sh 'python3 ci/package_chart.py release-uat'
+                }
+            }
+        }
+
+        // Every merge to main is installed on UAT, from the branch the release pull request was opened with. The script
+        // stops before any change when the cluster is not oan-cluster, the version is older than what UAT runs, or the
+        // dry run or the database backup fails. No automatic rollback: Helm cannot undo a Frappe migration. After a
+        // failed install, fix the cause and start a build of main by hand (only that may upgrade a failed release).
+        stage('main → UAT oan-cluster (helm)') {
+            when { beforeAgent true; branch 'main' }
+            agent { label 'oan-ci-deploy' }   // VPN agent with helm and kubectl; must reach rancher.ati.gov.et
+            options { timeout(time: 100, unit: 'MINUTES') }
+            steps {
+                script {
+                    env.RETRY_FAILED = currentBuild.getBuildCauses('hudson.model.Cause$UserIdCause').isEmpty() ? '0' : '1'
+                }
+                withCredentials([file(credentialsId: 'uat-farmer-app-deployer-kubeconfig', variable: 'KUBECONFIG')]) {
+                    sh '''#!/usr/bin/env bash
+                        set -euo pipefail
+                        release="uat/oan-farmer-app-service-$IMMUTABLE_TAG"
+                        rm -rf oan-helm-uat
+                        git clone --quiet --depth 1 --filter=blob:none --sparse --no-checkout --branch "$release" \
+                            https://github.com/Centre-for-Open-Societal-Systems/oan-helm.git oan-helm-uat
+                        cd oan-helm-uat
+                        git sparse-checkout set scripts/ci environments/ati
+                        git checkout --quiet "$release"
+                        bash scripts/ci/deliver_uat_app.sh farmer-app
+                    '''
                 }
             }
         }
