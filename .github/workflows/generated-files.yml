@@ -3,6 +3,7 @@ name: Generated files
 # Every push and PR: apisix/ and the Postman collections must match what the
 # generators produce from the current code.
 on:
+  workflow_dispatch:
   push:
   pull_request:
 
