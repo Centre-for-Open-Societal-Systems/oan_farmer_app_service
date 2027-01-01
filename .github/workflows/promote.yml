@@ -46,7 +46,7 @@ jobs:
           VERSION = re.compile(rf"^version:[ \t]+({NUMBER}\.{NUMBER}\.{NUMBER})[ \t]*\r?$".encode(), re.M)
           MARK = "promotion"  # the commit status a rule on staging and main can require from GitHub Actions
           # The checks a push to develop starts. The build on New Dev waits for them.
-          PUSH_CHECKS = ("ci.yml", "generated-files.yml")
+          PUSH_CHECKS = ("ci.yml","generated-files.yml")
           COMMIT = "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }"
 
 
