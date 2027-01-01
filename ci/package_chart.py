@@ -55,7 +55,7 @@ CONFIG = {
 	"release_candidate": {
 		"values_overlay": "helm/environments/uat/oan-farmer-app-service.yaml",
 		"gateway_values_overlay": "helm/environments/uat/oan-farmer-app-gateway.yaml",
-		"install": "Then run environments/ati/install/farmer-app.sh from an up-to-date oan-helm main.",
+		"install": "The same Jenkins build installs it on UAT; merge once that build is green.",
 	},
 }
 
